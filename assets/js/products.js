@@ -10,7 +10,6 @@ export const PRODUCTS = [
     imageAlt: "Daily Choice premium raw peanuts 500g pack",
     availability: "Enquire for price"
   },
-
   {
     id: "raw-peanuts-1kg",
     name: "Premium Raw Peanuts",
