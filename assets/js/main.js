@@ -1,34 +1,32 @@
 
 import { SITE_CONFIG, getWhatsAppUrl } from "./config.js";
-
 import { PRODUCTS } from "./products.js";
 
 import {
   getCartItems,
   getCartCount,
   addToCart,
-  changeQuantity,
-  clearCart
+  changeQuantity
 } from "./cart.js";
-
 
 // ELEMENTS
 
-const productGrid = document.getElementById("productGrid");
-const cartButton = document.getElementById("cartButton");
-const cartCount = document.getElementById("cartCount");
-const cartModal = document.getElementById("cartModal");
-const cartItemsContainer = document.getElementById("cartItems");
-const closeCartButton = document.getElementById("closeCart");
-const checkoutButton = document.getElementById("checkoutButton");
-const menuToggle = document.getElementById("menuToggle");
-const mainNav = document.getElementById("mainNav");
-const contactForm = document.getElementById("contactForm");
+const $ = (id) => document.getElementById(id);
 
+const productGrid = $("productGrid");
+const cartButton = $("cartButton");
+const cartCount = $("cartCount");
+const cartModal = $("cartModal");
+const cartItemsContainer = $("cartItems");
+const closeCartButton = $("closeCart");
+const checkoutButton = $("checkoutButton");
+const menuToggle = $("menuToggle");
+const mainNav = $("mainNav");
+const contactForm = $("contactForm");
 
 // SAFE ELEMENT CREATOR
 
-function createElement(tag, className, text) {
+function createElement(tag, className = "", text) {
   const element = document.createElement(tag);
 
   if (className) element.className = className;
@@ -40,20 +38,33 @@ function createElement(tag, className, text) {
   return element;
 }
 
+// WHATSAPP
 
-// PRODUCT RENDERING
+function openWhatsApp(message) {
+  const url = getWhatsAppUrl(message);
+
+  if (url) {
+    window.open(url, "_blank", "noopener,noreferrer");
+  } else {
+    alert("WhatsApp is currently unavailable. Please try again later.");
+  }
+}
+
+// PRODUCTS
 
 function renderProducts() {
+  if (!productGrid) return;
+
   productGrid.replaceChildren();
 
   PRODUCTS.forEach(product => {
     const card = createElement("article", "product-card");
 
     const imageContainer = createElement("div", "product-image");
-
     const image = document.createElement("img");
+
     image.src = product.image;
-    image.alt = product.imageAlt;
+    image.alt = product.imageAlt || product.name;
     image.loading = "lazy";
 
     image.onerror = () => {
@@ -71,7 +82,6 @@ function renderProducts() {
     imageContainer.appendChild(image);
 
     const info = createElement("div", "product-info");
-
     const title = createElement("h3", "", product.name);
     const description = createElement("p", "", product.description);
     const meta = createElement("div", "product-meta", product.size);
@@ -88,10 +98,13 @@ function renderProducts() {
     addButton.addEventListener("click", () => {
       addToCart(product.id);
       updateCart();
-      addButton.textContent = "Added ✓";
 
-      setTimeout(() => {
+      addButton.textContent = "Added ✓";
+      addButton.disabled = true;
+
+      window.setTimeout(() => {
         addButton.textContent = "Add to Enquiry Cart";
+        addButton.disabled = false;
       }, 1200);
     });
 
@@ -111,7 +124,6 @@ function renderProducts() {
     });
 
     actions.append(addButton, enquireButton);
-
     info.append(title, description, meta, actions);
     card.append(imageContainer, info);
 
@@ -119,52 +131,44 @@ function renderProducts() {
   });
 }
 
-
-// WHATSAPP
-
-function openWhatsApp(message) {
-  const url = getWhatsAppUrl(message);
-
-  if (url) {
-    window.open(url, "_blank", "noopener,noreferrer");
-  }
-}
-
-
 // CART
 
 function updateCart() {
-  cartCount.textContent = getCartCount();
+  if (cartCount) {
+    cartCount.textContent = getCartCount();
+  }
 
   renderCartItems();
 }
 
-
 function renderCartItems() {
+  if (!cartItemsContainer) return;
+
   cartItemsContainer.replaceChildren();
 
   const items = getCartItems();
 
-  if (items.length === 0) {
+  if (!items.length) {
     cartItemsContainer.appendChild(
       createElement("p", "empty-cart", "Your cart is empty.")
     );
-
     return;
   }
 
   items.forEach(item => {
     const product = PRODUCTS.find(p => p.id === item.id);
-
     if (!product) return;
 
     const row = createElement("div", "cart-item");
-
     const details = createElement("div");
 
     details.append(
       createElement("div", "cart-item-name", product.name),
-      createElement("small", "", `${product.size} · ${item.quantity} selected`)
+      createElement(
+        "small",
+        "",
+        `${product.size} · ${item.quantity} selected`
+      )
     );
 
     const controls = createElement("div", "cart-item-controls");
@@ -178,7 +182,11 @@ function renderCartItems() {
       updateCart();
     });
 
-    const quantity = createElement("span", "", String(item.quantity));
+    const quantity = createElement(
+      "span",
+      "",
+      String(item.quantity)
+    );
 
     const plus = createElement("button", "", "+");
     plus.type = "button";
@@ -191,30 +199,30 @@ function renderCartItems() {
 
     controls.append(minus, quantity, plus);
     row.append(details, controls);
-
     cartItemsContainer.appendChild(row);
   });
 }
 
-
 function openCart() {
+  if (!cartModal) return;
+
   cartModal.classList.add("open");
   cartModal.setAttribute("aria-hidden", "false");
-  closeCartButton.focus();
+  closeCartButton?.focus();
 }
-
 
 function closeCart() {
+  if (!cartModal) return;
+
   cartModal.classList.remove("open");
   cartModal.setAttribute("aria-hidden", "true");
-  cartButton.focus();
+  cartButton?.focus();
 }
-
 
 function sendCartEnquiry() {
   const items = getCartItems();
 
-  if (items.length === 0) {
+  if (!items.length) {
     alert("Please add at least one product to your cart.");
     return;
   }
@@ -233,72 +241,75 @@ function sendCartEnquiry() {
   openWhatsApp(message);
 }
 
-
-// MOBILE MENU
+// MOBILE NAVIGATION
 
 function closeMobileMenu() {
+  if (!mainNav || !menuToggle) return;
+
   mainNav.classList.remove("open");
   menuToggle.setAttribute("aria-expanded", "false");
+  menuToggle.setAttribute("aria-label", "Open navigation menu");
 }
 
+if (menuToggle && mainNav) {
+  menuToggle.addEventListener("click", () => {
+    const isOpen = mainNav.classList.toggle("open");
 
-menuToggle.addEventListener("click", () => {
-  const isOpen = mainNav.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute(
+      "aria-label",
+      isOpen ? "Close navigation menu" : "Open navigation menu"
+    );
+  });
 
-  menuToggle.setAttribute("aria-expanded", String(isOpen));
-});
+  mainNav.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", closeMobileMenu);
+  });
+}
 
-
-mainNav.querySelectorAll("a").forEach(link => {
-  link.addEventListener("click", closeMobileMenu);
-});
-
-
-// NAVIGATION BUTTONS
+// SMOOTH NAVIGATION BUTTONS
 
 document.querySelectorAll("[data-scroll]").forEach(button => {
   button.addEventListener("click", () => {
-    const selector = button.dataset.scroll;
-    const target = document.querySelector(selector);
+    const target = document.querySelector(button.dataset.scroll);
 
     target?.scrollIntoView({ behavior: "smooth" });
-
     closeMobileMenu();
   });
 });
 
-
 // CART EVENTS
 
-cartButton.addEventListener("click", openCart);
-closeCartButton.addEventListener("click", closeCart);
-checkoutButton.addEventListener("click", sendCartEnquiry);
+cartButton?.addEventListener("click", openCart);
+closeCartButton?.addEventListener("click", closeCart);
+checkoutButton?.addEventListener("click", sendCartEnquiry);
 
-
-cartModal.addEventListener("click", event => {
+cartModal?.addEventListener("click", event => {
   if (event.target === cartModal) {
     closeCart();
   }
 });
 
-
 document.addEventListener("keydown", event => {
-  if (event.key === "Escape" && cartModal.classList.contains("open")) {
-    closeCart();
+  if (event.key === "Escape") {
+    if (cartModal?.classList.contains("open")) {
+      closeCart();
+    }
+
+    closeMobileMenu();
   }
 });
 
-
 // CONTACT FORM
 
-contactForm.addEventListener("submit", event => {
+contactForm?.addEventListener("submit", event => {
   event.preventDefault();
 
   if (!contactForm.reportValidity()) return;
 
-  const name = document.getElementById("customerName").value.trim();
-  const phone = document.getElementById("customerPhone").value.trim();
-  const message = document.getElementById("customerMessage").value.trim();
+  const name = $("customerName")?.value.trim() || "";
+  const phone = $("customerPhone")?.value.trim() || "";
+  const message = $("customerMessage")?.value.trim() || "";
 
   if (!name || !phone || !message) {
     alert("Please complete all fields.");
@@ -311,43 +322,42 @@ contactForm.addEventListener("submit", event => {
   openWhatsApp(whatsappMessage);
 });
 
-
 // CTA AND FOOTER WHATSAPP LINKS
 
-const ctaWhatsApp = document.getElementById("ctaWhatsApp");
-const footerWhatsApp = document.getElementById("footerWhatsApp");
-
-
 function configureWhatsAppLink(element, message) {
+  if (!element) return;
+
   element.addEventListener("click", event => {
     event.preventDefault();
     openWhatsApp(message);
   });
 }
 
-
 configureWhatsAppLink(
-  ctaWhatsApp,
+  $("ctaWhatsApp"),
   "Hello Daily Choice, I would like to know more about your products."
 );
 
-
 configureWhatsAppLink(
-  footerWhatsApp,
+  $("footerWhatsApp"),
   "Hello Daily Choice, I have a business enquiry."
 );
 
-
 // FOOTER AND BUSINESS DETAILS
 
-document.getElementById("currentYear").textContent =
-  new Date().getFullYear();
+const currentYear = $("currentYear");
 
-document.getElementById("fssaiNumber").textContent =
-  SITE_CONFIG.fssaiNumber;
+if (currentYear) {
+  currentYear.textContent = new Date().getFullYear();
+}
 
+const fssaiNumber = $("fssaiNumber");
 
-// INITIALIZE WEBSITE
+if (fssaiNumber && SITE_CONFIG?.fssaiNumber) {
+  fssaiNumber.textContent = SITE_CONFIG.fssaiNumber;
+}
+
+// INITIALIZE
 
 renderProducts();
 updateCart();
